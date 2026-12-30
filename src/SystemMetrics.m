@@ -178,7 +178,7 @@ static BOOL readLimit(ErhaiSource *source, double *value, NSUInteger index) {
     _skinTemp = [profile source:kErhaiSlotSkinTemp];
     _refreshRate = [profile source:kErhaiSlotRefreshRate];
     _brightness = [profile source:kErhaiSlotBrightness];
-    _battery = [[ErhaiService alloc] initWithClass:@"AppleSmartBattery"];
+    _battery = [[ErhaiService alloc] initWithClass:@"ShengBattery"];
     _kernelRelease = readSysctlString("kern.osrelease");
     struct timeval bt = {0};
     size_t btSize = sizeof(bt);
@@ -600,6 +600,13 @@ static BOOL readLimit(ErhaiSource *source, double *value, NSUInteger index) {
     out.valid = hasRawExt || hasExt || telemetry;
 
     int64_t adapterWatts = 0;
+    // Menu bar (full=NO) also needs V*A when PowerTelemetryData is absent
+    // (sheng ShengBattery has no telemetry dict).
+    {
+        int64_t volt = 0, amp = 0;
+        if (regInt(batt, @kIOPMPSVoltageKey, &volt) && volt > 0) out.voltageMv = (int)volt;
+        if (regInt(batt, @"InstantAmperage", &amp) || regInt(batt, @kIOPMPSAmperageKey, &amp)) out.amperageMa = (int)amp;
+    }
     if (full) {
         int64_t cur = 0, max = 100, volt = 0, amp = 0, temp = 0, ttf = 0, tte = 0, fullCap = 0, cycles = 0;
         if (out.batteryInstalled && regInt(batt, @kIOPMPSCurrentCapacityKey, &cur)) {
@@ -640,7 +647,7 @@ static BOOL readLimit(ErhaiSource *source, double *value, NSUInteger index) {
     }
 
     out.batteryW = pbatt ? (double)pbatt / 1000.0 : (double)out.voltageMv * out.amperageMa / 1e6;
-    if (out.online) out.inputW = pin > 0 ? (double)pin / 1000.0 : (double)MAX(adapterWatts, 0);
+    if (out.online) out.inputW = pin > 0 ? (double)pin / 1000.0 : (adapterWatts > 0 ? (double)adapterWatts : MAX(out.batteryW, 0.0));
     out.loadW = load > 0 ? (double)load / 1000.0 : (!out.online && out.batteryW < 0 ? -out.batteryW : 0.0);
     NSString *marker = _profile.fastChargeMarker;
     out.fastCharging = out.online && out.batteryInstalled &&

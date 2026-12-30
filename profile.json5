@@ -1,0 +1,26 @@
+// ErhaiStatus device profile for Xiaomi Pad 6S Pro 12.4 (sheng, SM8550) running UniXNU macOS 27.3.
+// Installed as /Library/Application Support/ErhaiStatus/profile.json5 (2026-12-27).
+// sheng drivers do not yet publish numeric CPU freq/temp or GPU freq IOKit properties / sysctls
+// (kern.unixnu_cpufreq is a diagnostic string), so those rows stay hidden until drivers expose them.
+{
+  schema: 1,
+  device: { symbol: "ipad.landscape" },
+  platform: {
+    github: "ittat/UniXNU-sheng",
+    manages_app: false,
+  },
+  hardware: {
+    cluster_names: { en: ["Prime+Gold", "Silver"], "zh-Hans": ["超大+大核", "小核"] },
+    gpu_name: "Adreno 740",
+    // Battery temperature (centi-°C) as the closest available body-temperature proxy.
+    skin_temp: { iokit: "ShengBattery", key: "Temperature", scale: 0.01 },
+    brightness: { iokit: "AppleARMBacklight", key: "IODisplayParameters/brightness" },
+    // ShengEthernet/ShengWifiInterface present Wi-Fi as en0.
+    network_classes: { ShengEthernet: "wifi", ShengWifiInterface: "wifi" },
+    fast_charge: "MiPPS",
+  },
+  default_prefs: {
+    ShowPowerOnBattery: true,
+    ExpandAllDetails: true,
+  },
+}
